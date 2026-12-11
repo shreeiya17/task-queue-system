@@ -2,7 +2,7 @@
 [![CI](https://github.com/shreeiya17/task-queue-system/actions/workflows/ci.yml/badge.svg)](https://github.com/shreeiya17/task-queue-system/actions/workflows/ci.yml)
 A production-grade distributed job processing system built with Node.js, BullMQ, Redis, and PostgreSQL. Features priority queues, exponential backoff retry, dead letter queue, idempotent deduplication, and a real-time monitoring dashboard.
 
-**Status:** Production Ready — Deployed on Railway + Vercel
+**Status:** Frontend deployed on Vercel. Backend is containerized with Docker and tested by GitHub Actions on every push; the image is published to GitHub Container Registry. The hosted backend (Railway) is currently offline because the free tier expired, so the live dashboard shows no data. To run it yourself: `docker compose up -d`, then run the published image (see below).
 
 [Live Dashboard](https://task-queue-frontend.vercel.app) | [Frontend Repo](https://github.com/shreeiya17/task-queue-frontend)
 
