@@ -269,3 +269,26 @@ Throughput scaled near-linearly from 1 to 50 workers. Beyond 50, each additional
 - **Priority scheduling** — Redis Sorted Sets for O(log N) priority operations
 - **Real-time observability** — WebSocket push for live system monitoring
 - **Horizontal worker scaling** — multiple worker instances share one Redis queue
+
+## Run it locally with Docker
+
+Start Redis and Postgres:
+
+```bash
+docker compose up -d
+```
+
+Run the image published by CI (GitHub Container Registry):
+
+```bash
+docker run --rm --platform linux/amd64 -p 3000:3000 \
+  -e DATABASE_URL=postgres://taskuser:taskpassword@host.docker.internal:5433/taskqueue_test \
+  -e REDIS_URL=redis://host.docker.internal:6380 \
+  ghcr.io/shreeiya17/task-queue-system:latest
+```
+
+Check it's up: `curl http://localhost:3000/health`
+
+## CI/CD
+
+Every push and pull request runs the Jest tests against real PostgreSQL and Redis service containers, builds the Docker image, and smoke-tests the running container. Merges to `main` publish the image to GitHub Container Registry.
