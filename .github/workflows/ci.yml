@@ -43,3 +43,38 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - name: Build Docker image
+        run: docker build -t task-queue-system .
+      - name: Smoke test container
+        run: |
+          docker run -d --name tq --network host \
+            -e DATABASE_URL=$DATABASE_URL -e REDIS_URL=$REDIS_URL \
+            -e PORT=3000 task-queue-system
+          for i in $(seq 1 20); do
+            curl -fs http://localhost:3000/health && exit 0
+            sleep 3
+          done
+          docker logs tq
+          exit 1
+
+  publish-image:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository }}:latest
+            ghcr.io/${{ github.repository }}:${{ github.sha }}
