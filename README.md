@@ -1,5 +1,5 @@
 # Distributed Task Queue System
-
+[![CI](https://github.com/shreeiya17/task-queue-system/actions/workflows/ci.yml/badge.svg)](https://github.com/shreeiya17/task-queue-system/actions/workflows/ci.yml)
 A production-grade distributed job processing system built with Node.js, BullMQ, Redis, and PostgreSQL. Features priority queues, exponential backoff retry, dead letter queue, idempotent deduplication, and a real-time monitoring dashboard.
 
 **Status:** Production Ready — Deployed on Railway + Vercel
