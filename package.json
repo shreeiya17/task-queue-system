@@ -9,7 +9,7 @@
     "worker": "node src/workers/worker.js",
     "worker:dev": "nodemon --watch src/workers --watch src/processors --watch src/config src/workers/worker.js",
     "start:all": "node src/server.js & node src/workers/worker.js",
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "jest --runInBand",
     "benchmark": "node src/benchmark.js"
   },
   "keywords": [],
@@ -24,5 +24,9 @@
     "ioredis": "^5.11.0",
     "pg": "^8.21.0",
     "socket.io": "^4.8.3"
+  },
+  "devDependencies": {
+    "jest": "^25.1.0",
+    "supertest": "^7.3.2"
   }
 }
