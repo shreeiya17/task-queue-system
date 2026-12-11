@@ -10,7 +10,7 @@ const taskQueue = new Queue(QUEUE_NAMES.TASKS, {
         attempts: RETRY.MAX_ATTEMPTS,             
         backoff: { type:'exponential', delay:RETRY.BASE_DELAY_MS },
         removeOnComplete: { count: 500, age: 86400 },  
-        RemoveOnFail: { count: 1000 },      
+        removeOnFail: { count: 1000 },      
     },
 });
 
