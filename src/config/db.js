@@ -33,7 +33,7 @@ async function initDB() {
         id           VARCHAR(100) PRIMARY KEY,
         type         VARCHAR(50)  NOT NULL,
         status       VARCHAR(20)  DEFAULT 'waiting'
-                     CHECK (status IN ('waiting','active','completed','failed','dead','delayed')),
+                     CHECK (status IN ('waiting','active','completed','failed','dead','delayed','cancelled')),
         priority     INTEGER      DEFAULT 5,
         data         JSONB        NOT NULL,
         attempts     INTEGER      DEFAULT 0,
@@ -47,6 +47,13 @@ async function initDB() {
         completed_at TIMESTAMPTZ,
         failed_at    TIMESTAMPTZ
       )
+    `);
+        // Allow 'cancelled' (set by DELETE /api/jobs/:id). CREATE TABLE IF NOT EXISTS
+    // won't alter an existing table, so migrate the constraint explicitly.
+    await client.query(`ALTER TABLE jobs DROP CONSTRAINT IF EXISTS jobs_status_check`);
+    await client.query(`
+      ALTER TABLE jobs ADD CONSTRAINT jobs_status_check
+      CHECK (status IN ('waiting','active','completed','failed','dead','delayed','cancelled'))
     `);
     await client.query(`
       CREATE INDEX IF NOT EXISTS idx_jobs_status  ON jobs(status);
