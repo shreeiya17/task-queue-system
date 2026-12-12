@@ -1,6 +1,8 @@
 # Distributed Task Queue System
+
 [![CI](https://github.com/shreeiya17/task-queue-system/actions/workflows/ci.yml/badge.svg)](https://github.com/shreeiya17/task-queue-system/actions/workflows/ci.yml)
-A production-grade distributed job processing system built with Node.js, BullMQ, Redis, and PostgreSQL. Features priority queues, exponential backoff retry, dead letter queue, idempotent deduplication, and a real-time monitoring dashboard.
+
+A distributed job processing system built with Node.js, BullMQ, Redis, and PostgreSQL, designed around production patterns. Features priority queues, exponential backoff retry, dead letter queue, idempotent deduplication, and a real-time monitoring dashboard.
 
 **Status:** Frontend deployed on Vercel. Backend is containerized with Docker and tested by GitHub Actions on every push; the image is published to GitHub Container Registry. The hosted backend (Railway) is currently offline because the free tier expired, so the live dashboard shows no data. To run it yourself: `docker compose up -d`, then run the published image (see below).
 
@@ -40,16 +42,16 @@ A production-grade distributed job processing system built with Node.js, BullMQ,
 
 ## Features
 
-| Feature | Implementation |
-|---|---|
-| Priority Queues | Redis Sorted Sets — CRITICAL(1) / HIGH(3) / NORMAL(5) / LOW(8) / BULK(10) |
-| Retry Logic | Exponential backoff: 1s → 2s → 4s with ±20% random jitter (thundering herd prevention) |
-| Dead Letter Queue | Failed jobs after 3 attempts → DLQ with full error trace + HTTP replay API |
-| Idempotent Deduplication | MD5 content-hash jobId — duplicate submissions silently skipped |
-| Delayed Jobs | BullMQ Sorted Set scored by future timestamp — schedule jobs up to days ahead |
-| Concurrency Control | Configurable worker pool — benchmarked optimal at 50 workers for this workload |
-| Real-time Dashboard | React + Socket.io — live queue depth, job lifecycle, p95 latency |
-| Graceful Shutdown | SIGTERM handler — finishes in-flight jobs before process exit |
+| Feature                  | Implementation                                                                         |
+| ------------------------ | -------------------------------------------------------------------------------------- |
+| Priority Queues          | Redis Sorted Sets — CRITICAL(1) / HIGH(3) / NORMAL(5) / LOW(8) / BULK(10)              |
+| Retry Logic              | Exponential backoff: 1s → 2s → 4s with ±20% random jitter (thundering herd prevention) |
+| Dead Letter Queue        | Failed jobs after 3 attempts → DLQ with full error trace + HTTP replay API             |
+| Idempotent Deduplication | MD5 content-hash jobId — duplicate submissions silently skipped                        |
+| Delayed Jobs             | BullMQ Sorted Set scored by future timestamp — schedule jobs up to days ahead          |
+| Concurrency Control      | Configurable worker pool — benchmarked optimal at 50 workers for this workload         |
+| Real-time Dashboard      | React + Socket.io (separate repo) — live queue depth, job lifecycle, p95 latency       |
+| Graceful Shutdown        | SIGTERM handler — finishes in-flight jobs before process exit                          |
 
 ---
 
@@ -57,12 +59,12 @@ A production-grade distributed job processing system built with Node.js, BullMQ,
 
 Benchmarked with autocannon load testing on local development machine (MacBook Air M-series):
 
-| Concurrency | Throughput | Duration (200 jobs) |
-|---|---|---|
-| 1 worker | 19 jobs/sec | 10.5s |
-| 5 workers | 95 jobs/sec | 2.1s |
-| 10 workers | 188 jobs/sec | 1.1s |
-| 20 workers | 371 jobs/sec | 0.54s |
+| Concurrency    | Throughput       | Duration (200 jobs) |
+| -------------- | ---------------- | ------------------- |
+| 1 worker       | 19 jobs/sec      | 10.5s               |
+| 5 workers      | 95 jobs/sec      | 2.1s                |
+| 10 workers     | 188 jobs/sec     | 1.1s                |
+| 20 workers     | 371 jobs/sec     | 0.54s               |
 | **50 workers** | **851 jobs/sec** | **0.23s** ← optimal |
 
 Beyond 50, Redis connection overhead dominates — throughput decreases.
@@ -71,16 +73,18 @@ Beyond 50, Redis connection overhead dominates — throughput decreases.
 
 ## Tech Stack
 
-| Layer | Technology |
-|---|---|
-| Runtime | Node.js v20 |
-| Queue Library | BullMQ v5 |
-| Queue Backend | Redis 7 |
-| Database | PostgreSQL 16 |
-| API Framework | Express.js |
-| WebSocket | Socket.io |
-| Frontend | React + Vite |
-| Charts | Recharts |
+| Layer         | Technology                  |
+| ------------- | --------------------------- |
+| Runtime       | Node.js v20                 |
+| Queue Library | BullMQ v5                   |
+| Queue Backend | Redis 7                     |
+| Database      | PostgreSQL 16               |
+| API Framework | Express.js                  |
+| WebSocket     | Socket.io                   |
+| Frontend      | React + Vite (separate repo)|
+| Charts        | Recharts                    |
+| Testing       | Jest                        |
+| CI/CD         | GitHub Actions, Docker, GHCR|
 
 ---
 
@@ -105,14 +109,17 @@ task-queue-system/
 │   │   └── jobs.js           # REST API — enqueue, list, stats, cancel, DLQ replay
 │   ├── utils/
 │   │   └── backoff.js        # Exponential backoff + jitter calculation
+│   ├── benchmark.js          # Concurrency benchmark — tests 1/5/10/20/50 workers
 │   └── server.js             # Express + Socket.io — broadcasts job events to dashboard
-├── dashboard/
-│   └── src/
-│       └── App.jsx           # React dashboard with live WebSocket updates
-├── src/benchmark.js          # Concurrency benchmark — tests 1/5/10/20/50 workers
+├── tests/                    # Jest unit tests
+├── .github/workflows/ci.yml  # CI/CD: test, build, smoke test, publish image
+├── Dockerfile
+├── docker-compose.yml        # Local Redis + PostgreSQL
 ├── .env.example
 └── package.json
 ```
+
+The React dashboard lives in a separate repository: [task-queue-frontend](https://github.com/shreeiya17/task-queue-frontend).
 
 ---
 
@@ -123,6 +130,8 @@ task-queue-system/
 - Node.js v18+
 - Redis (via Homebrew on Mac: `brew install redis && brew services start redis`)
 - PostgreSQL (via Homebrew: `brew install postgresql@16 && brew services start postgresql@16`)
+
+Or use Docker for Redis and PostgreSQL (see "Run it locally with Docker" below).
 
 ### Installation
 
@@ -137,16 +146,16 @@ npm install
 # Copy environment variables
 cp .env.example .env
 # Edit .env with your PostgreSQL credentials
-
-# Install dashboard dependencies
-cd dashboard && npm install && cd ..
 ```
 
 ### Environment Variables
 
 ```env
-REDIS_HOST=127.0.0.1
-REDIS_PORT=6379
+# Either a single connection string (takes priority if set)...
+DATABASE_URL=postgres://user:password@localhost:5432/taskqueue
+REDIS_URL=redis://127.0.0.1:6379
+
+# ...or individual PostgreSQL settings
 DB_HOST=localhost
 DB_PORT=5432
 DB_NAME=taskqueue
@@ -154,6 +163,8 @@ DB_USER=your_db_user
 DB_PASSWORD=your_db_password
 PORT=3000
 ```
+
+Redis falls back to `127.0.0.1:6379` when `REDIS_URL` is not set.
 
 ### Running Locally
 
@@ -163,13 +174,9 @@ npm run dev
 
 # Terminal 2 — start the worker process
 npm run worker
-
-# Terminal 3 — start the React dashboard
-cd dashboard && npm run dev
 ```
 
-Open `http://localhost:5173` for the dashboard.
-Open `http://localhost:3000/health` to verify the API.
+Open `http://localhost:3000/health` to verify the API. To see the live dashboard, run the separate [task-queue-frontend](https://github.com/shreeiya17/task-queue-frontend) repo.
 
 ### Running the Benchmark
 
@@ -242,7 +249,7 @@ Removes job from DLQ and re-enqueues with HIGH priority
 ## Key Engineering Decisions
 
 **Why Redis for the queue instead of PostgreSQL?**
-Redis operates in-memory with microsecond latency. BullMQ uses `RPOPLPUSH` — a single atomic command that moves a job from waiting to active, preventing two workers from stealing the same job. PostgreSQL could do this with `SELECT FOR UPDATE SKIP LOCKED` but adds disk I/O overhead to every job pickup.
+Redis operates in-memory with microsecond latency. BullMQ moves a job from waiting to active atomically using Lua scripts executed inside Redis, preventing two workers from stealing the same job. PostgreSQL could do this with `SELECT FOR UPDATE SKIP LOCKED` but adds disk I/O overhead to every job pickup.
 
 **Why exponential backoff with jitter?**
 Without jitter, if 1000 jobs fail simultaneously they all retry at exactly the same millisecond — a thundering herd that can overwhelm a recovering service. Adding ±20% random jitter spreads retries across a time window. This is the same technique documented in AWS's retry library.
@@ -270,6 +277,8 @@ Throughput scaled near-linearly from 1 to 50 workers. Beyond 50, each additional
 - **Real-time observability** — WebSocket push for live system monitoring
 - **Horizontal worker scaling** — multiple worker instances share one Redis queue
 
+---
+
 ## Run it locally with Docker
 
 Start Redis and Postgres:
@@ -278,7 +287,7 @@ Start Redis and Postgres:
 docker compose up -d
 ```
 
-Run the image published by CI (GitHub Container Registry):
+Run the API server from the image published by CI (GitHub Container Registry):
 
 ```bash
 docker run --rm --platform linux/amd64 -p 3000:3000 \
@@ -289,6 +298,19 @@ docker run --rm --platform linux/amd64 -p 3000:3000 \
 
 Check it's up: `curl http://localhost:3000/health`
 
+Run the worker from the same image (in a second terminal):
+
+```bash
+docker run --rm --platform linux/amd64 \
+  -e DATABASE_URL=postgres://taskuser:taskpassword@host.docker.internal:5433/taskqueue_test \
+  -e REDIS_URL=redis://host.docker.internal:6380 \
+  ghcr.io/shreeiya17/task-queue-system:latest node src/workers/worker.js
+```
+
+The `--platform linux/amd64` flag is needed on Apple Silicon Macs because CI currently publishes an amd64 image only.
+
+---
+
 ## CI/CD
 
-Every push and pull request runs the Jest tests against real PostgreSQL and Redis service containers, builds the Docker image, and smoke-tests the running container. Merges to `main` publish the image to GitHub Container Registry.
+Every push and pull request runs the Jest unit tests, builds the Docker image, and smoke-tests the running container against real PostgreSQL and Redis service containers (it must boot, create its tables, and answer `/health`). Merges to `main` publish the image to GitHub Container Registry.
